@@ -69,6 +69,7 @@
     <p>Ou aponta a câmera do celular pro QR code.<br>Depois cola o link do filme no celular e aperta Rodar.</p>
   </div>
   <div id="toast"></div>
+  <div id="tvLoading" style="display:none;position:fixed;top:45%;left:0;right:0;text-align:center;font-size:28px;z-index:8">Carregando o filme…</div>
   <button id="unlockBtn" style="position:fixed;inset:auto 5% 6% 5%;padding:26px;font-size:26px;z-index:9">▶ Ativar esta TV (um toque só)</button>
 </div>
 
@@ -129,6 +130,7 @@ function api(path, data){
 function esc(s){ return String(s).replace(/</g, '&lt;'); }
 
 function loadVideo(url, time, playing){
+  $('tvLoading').style.display = 'block';
   var tv = $('tvView');
   var old = tv.querySelector('video,iframe'); if (old) old.remove();
   $('tvEmpty').style.display = 'none';
@@ -141,6 +143,8 @@ function loadVideo(url, time, playing){
     var v = document.createElement('video');
     v.id = 'player'; v.controls = false; v.autoplay = true; v.muted = !tvUnlocked; v.setAttribute('playsinline','');
     v.src = d ? 'https://drive.usercontent.google.com/download?id=' + d + '&export=download&confirm=t' : url;
+    v.addEventListener('playing', function(){ $('tvLoading').style.display = 'none'; });
+    setTimeout(function(){ if (d && v.readyState < 2 && v.parentNode) { var fr2 = document.createElement('iframe'); fr2.src = 'https://drive.google.com/file/d/' + d + '/preview?autoplay=1'; fr2.allow = 'autoplay; fullscreen'; v.remove(); tv.appendChild(fr2); $('tvLoading').style.display = 'none'; } }, 9000);
     v.addEventListener('loadedmetadata', function(){ if (time > 2) v.currentTime = time; if (playing) { var pr = v.play(); if (pr) pr.catch(function(){ v.muted = true; v.play(); }); } });
     v.addEventListener('play', function(){ if (!syncing) api('/control', {time: v.currentTime, playing: true}); });
     v.addEventListener('pause', function(){ if (!syncing) api('/control', {time: v.currentTime, playing: false}); });
@@ -162,11 +166,7 @@ function applyState(s){
     if (s.url && $('link').value !== s.url && document.activeElement !== $('link')) $('link').value = s.url;
     maybeConnectVoice(s.members);
   } else {
-    if (s.chat.length > lastChatLen && lastChatLen > 0) {
-      var m = s.chat[s.chat.length - 1];
-      toast('<b>' + esc(m.name) + ':</b> ' + esc(m.text));
-    }
-    lastChatLen = s.chat.length;
+lastChatLen = s.chat.length; /* chat e reacoes ficam so nos celulares */
     if (s.url && s.url !== currentUrl) { currentUrl = s.url; loadVideo(s.url, s.time, s.playing); return; }
     var v = $('player');
     if (v && s.url) {
