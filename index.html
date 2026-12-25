@@ -84,6 +84,7 @@
     <button class="ghost" id="resumeBtn">▶ Continuar</button>
     <button class="ghost" id="fwdBtn">⏩ +10s</button>
   </div>
+  <button id="inviteBtn" class="ghost">📩 Convidar outra pessoa</button>
   <button id="voiceBtn">🎙 Ligar voz</button>
   <div class="controls" id="reactions">
     <button class="ghost">🍿</button><button class="ghost">😂</button><button class="ghost">😱</button><button class="ghost">❤️</button><button class="ghost">👏</button>
@@ -123,11 +124,12 @@ function loadVideo(url, time, playing){
   } else {
     var v = document.createElement('video');
     v.id = 'player'; v.controls = true; v.autoplay = true;
-    v.src = d ? 'https://drive.google.com/uc?export=download&id=' + d : url;
+    v.src = d ? 'https://drive.usercontent.google.com/download?id=' + d + '&export=download&confirm=t' : url;
     v.addEventListener('loadedmetadata', function(){ if (time > 2) v.currentTime = time; if (playing) v.play(); });
     v.addEventListener('play', function(){ if (!syncing) api('/control', {time: v.currentTime, playing: true}); });
     v.addEventListener('pause', function(){ if (!syncing) api('/control', {time: v.currentTime, playing: false}); });
     v.addEventListener('seeked', function(){ if (!syncing) api('/control', {time: v.currentTime, playing: !v.paused}); });
+    v.onerror = function(){ if (d) { var fr = document.createElement('iframe'); fr.src = 'https://drive.google.com/file/d/' + d + '/preview'; fr.allow = 'autoplay; fullscreen'; v.remove(); tv.appendChild(fr); } };
     tv.appendChild(v);
   }
 }
@@ -208,6 +210,13 @@ $('msg').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('send
 
 /* Voz entre celulares (WebRTC, malha simples) */
 var localStream = null, peers = {}, voiceOn = false;
+$('inviteBtn').onclick = function(){
+  var link = SERVER + '/?room=' + ROOM;
+  var txt = 'Vem assistir comigo no CellCine: ' + link;
+  if (navigator.share) { navigator.share({text: txt}); }
+  else if (navigator.clipboard) { navigator.clipboard.writeText(txt); $('status').textContent = 'Convite copiado, cola no WhatsApp: ' + link; }
+  else { $('status').textContent = txt; }
+};
 $('voiceBtn').onclick = function(){
   if (voiceOn) { location.reload(); return; }
   navigator.mediaDevices.getUserMedia({audio: true}).then(function(stream){
