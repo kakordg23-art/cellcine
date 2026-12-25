@@ -69,6 +69,7 @@
     <p>Ou aponta a câmera do celular pro QR code.<br>Depois cola o link do filme no celular e aperta Rodar.</p>
   </div>
   <div id="toast"></div>
+  <button id="unlockBtn" style="position:fixed;inset:auto 5% 6% 5%;padding:26px;font-size:26px;z-index:9">▶ Ativar esta TV (um toque só)</button>
 </div>
 
 <div id="phoneView">
@@ -102,7 +103,7 @@ var $ = function(id){ return document.getElementById(id); };
 var qs = new URLSearchParams(location.search);
 var cfg = {}; try { cfg = JSON.parse(localStorage.getItem('tvjuntos') || '{}'); } catch(e) {}
 $('name').value = cfg.name || ''; $('room').value = qs.get('room') || cfg.room || ''; $('server').value = cfg.server || '';
-var SERVER = '', ROOM = '', NAME = '', ROLE = '', currentUrl = '', lastState = null, lastChatLen = 0, syncing = false;
+var SERVER = '', ROOM = '', NAME = '', ROLE = '', currentUrl = '', lastState = null, lastChatLen = 0, syncing = false, tvUnlocked = false;
 
 function driveId(u){ var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/); return m ? m[1] : null; }
 function youtubeId(u){ var m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{6,})/); return m ? m[1] : null; }
@@ -123,9 +124,9 @@ function loadVideo(url, time, playing){
     f.allow = 'autoplay; encrypted-media; fullscreen'; tv.appendChild(f);
   } else {
     var v = document.createElement('video');
-    v.id = 'player'; v.controls = true; v.autoplay = true;
+    v.id = 'player'; v.controls = false; v.autoplay = true; v.muted = !tvUnlocked; v.setAttribute('playsinline','');
     v.src = d ? 'https://drive.usercontent.google.com/download?id=' + d + '&export=download&confirm=t' : url;
-    v.addEventListener('loadedmetadata', function(){ if (time > 2) v.currentTime = time; if (playing) v.play(); });
+    v.addEventListener('loadedmetadata', function(){ if (time > 2) v.currentTime = time; if (playing) { var pr = v.play(); if (pr) pr.catch(function(){ v.muted = true; v.play(); }); } });
     v.addEventListener('play', function(){ if (!syncing) api('/control', {time: v.currentTime, playing: true}); });
     v.addEventListener('pause', function(){ if (!syncing) api('/control', {time: v.currentTime, playing: false}); });
     v.addEventListener('seeked', function(){ if (!syncing) api('/control', {time: v.currentTime, playing: !v.paused}); });
@@ -183,6 +184,12 @@ function enter(role){
   }
   poll(); setInterval(poll, 2000);
 }
+$('unlockBtn').onclick = function(){
+  tvUnlocked = true; $('unlockBtn').style.display = 'none';
+  var v = $('player'); if (v) { v.muted = false; v.play(); }
+  else if (lastState && lastState.url) { currentUrl = lastState.url; loadVideo(lastState.url, lastState.time, true); }
+  toast('TV ativada. Agora controla tudo pelo celular 📱');
+};
 $('asTv').onclick = function(){ enter('tv'); };
 $('asPhone').onclick = function(){ enter('phone'); };
 if (qs.get('tv')) { enter('tv'); }
