@@ -99,8 +99,21 @@
 </div>
 
 <script>
+// COMPAT TV ANTIGA (webOS): sem URLSearchParams/fetch/Object.assign
+var QS = {};
+(function(){ var q = location.search.replace(/^\?/, '').split('&');
+  for (var i = 0; i < q.length; i++) { if (!q[i]) continue; var kv = q[i].split('=');
+    QS[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || ''); } })();
+function apiCompat(url, data, cb){
+  var x = new XMLHttpRequest(); x.open('POST', url, true);
+  x.setRequestHeader('Content-Type', 'application/json');
+  x.onreadystatechange = function(){ if (x.readyState === 4) { try { cb(JSON.parse(x.responseText)); } catch(e) { cb({}); } } };
+  x.send(JSON.stringify(data));
+}
+</script>
+<script>
 var $ = function(id){ return document.getElementById(id); };
-var qs = new URLSearchParams(location.search);
+var qs = { get: function(k){ return QS[k] || null; } };
 var cfg = {}; try { cfg = JSON.parse(localStorage.getItem('tvjuntos') || '{}'); } catch(e) {}
 $('name').value = cfg.name || ''; $('room').value = qs.get('room') || cfg.room || ''; $('server').value = cfg.server || '';
 var SERVER = '', ROOM = '', NAME = '', ROLE = '', currentUrl = '', lastState = null, lastChatLen = 0, syncing = false, tvUnlocked = false;
@@ -108,8 +121,10 @@ var SERVER = '', ROOM = '', NAME = '', ROLE = '', currentUrl = '', lastState = n
 function driveId(u){ var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/); return m ? m[1] : null; }
 function youtubeId(u){ var m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{6,})/); return m ? m[1] : null; }
 function api(path, data){
-  return fetch(SERVER + path, { method: 'POST', headers: {'Content-Type':'application/json'},
-    body: JSON.stringify(Object.assign({room: ROOM, name: NAME}, data || {})) }).then(function(r){ return r.json(); });
+  var body = {room: ROOM, name: NAME};
+  if (data) for (var k in data) body[k] = data[k];
+  return { then: function(cb){ apiCompat(SERVER + path, body, cb); return { catch: function(){} }; },
+           catch: function(){} };
 }
 function esc(s){ return String(s).replace(/</g, '&lt;'); }
 
@@ -163,7 +178,7 @@ function applyState(s){
     }
   }
 }
-function poll(){ api('/state').then(applyState).catch(function(){ if (ROLE === 'phone') $('status').textContent = 'sem conexão com o servidor'; }); }
+function poll(){ api('/state').then(applyState); }
 
 function enter(role){
   ROLE = role;
