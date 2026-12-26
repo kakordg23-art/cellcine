@@ -78,7 +78,8 @@
   <div id="status">conectando...</div>
   <input id="link" placeholder="Cole o link do Google Drive, YouTube ou vídeo">
   <div class="controls">
-    <button id="playBtn">▶ Rodar na TV</button>
+    <label style="display:block;margin:8px 0"><input type="checkbox" id="mkvChk"> Filme é MKV</label>
+  <button id="playBtn">▶ Rodar na TV</button>
   </div>
   <div class="controls">
     <button class="ghost" id="backBtn">⏪ -10s</button>
@@ -135,6 +136,12 @@ function loadVideo(url, time, playing){
   var old = tv.querySelector('video,iframe'); if (old) old.remove();
   $('tvEmpty').style.display = 'none';
   var d = driveId(url), y = youtubeId(url);
+  if (d && url.indexOf('#mkv') > -1) {
+    var fm = document.createElement('iframe');
+    fm.src = 'https://drive.google.com/file/d/' + d + '/preview?autoplay=1';
+    fm.allow = 'autoplay; fullscreen'; tv.appendChild(fm);
+    $('tvLoading').style.display = 'none'; return;
+  }
   if (y) {
     var f = document.createElement('iframe');
     f.src = 'https://www.youtube.com/embed/' + y + '?autoplay=1&start=' + Math.floor(time) + '&enablejsapi=1';
@@ -211,7 +218,7 @@ if (qs.get('tv')) { enter('tv'); }
 
 $('playBtn').onclick = function(){
   var url = $('link').value.trim(); if (!url) return;
-  api('/set', {url: url}).then(applyState);
+  api('/set', {url: url + ($('mkvChk').checked ? '#mkv' : '')}).then(applyState);
 };
 function control(delta, playing){
   if (!lastState) return;
