@@ -136,7 +136,7 @@ function loadVideo(url, time, playing){
   var old = tv.querySelector('video,iframe'); if (old) old.remove();
   $('tvEmpty').style.display = 'none';
   var d = driveId(url), y = youtubeId(url);
-  if (d && url.indexOf('#mkv') > -1) {
+  if (false && d && url.indexOf('#mkv') > -1) {
     var fm = document.createElement('iframe');
     fm.src = 'https://drive.google.com/file/d/' + d + '/preview?autoplay=1';
     fm.allow = 'autoplay; fullscreen'; tv.appendChild(fm);
@@ -149,7 +149,7 @@ function loadVideo(url, time, playing){
   } else {
     var v = document.createElement('video');
     v.id = 'player'; v.controls = false; v.autoplay = true; v.muted = !tvUnlocked; v.setAttribute('playsinline','');
-    v.src = d ? 'https://drive.usercontent.google.com/download?id=' + d + '&export=download&confirm=t' : url;
+    v.src = d ? (SERVER + '/stream?id=' + d) : url;
     v.addEventListener('playing', function(){ $('tvLoading').style.display = 'none'; });
     setTimeout(function(){ if (d && v.readyState < 2 && v.parentNode) { var fr2 = document.createElement('iframe'); fr2.src = 'https://drive.google.com/file/d/' + d + '/preview?autoplay=1'; fr2.allow = 'autoplay; fullscreen'; v.remove(); tv.appendChild(fr2); $('tvLoading').style.display = 'none'; } }, 9000);
     v.addEventListener('loadedmetadata', function(){ if (time > 2) v.currentTime = time; if (playing) { var pr = v.play(); if (pr) pr.catch(function(){ v.muted = true; v.play(); }); } });

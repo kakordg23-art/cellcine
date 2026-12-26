@@ -1,6 +1,7 @@
 // CellCine - servidor de salas (Node puro, sem dependencias)
 // Uso: node server.js  (porta 8787 ou PORT)
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
@@ -25,6 +26,25 @@ function send(res, code, body, type) {
 http.createServer((req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, '');
   const u = new URL(req.url, 'http://x');
+  if (u.pathname === '/stream') {
+    // Pega a versao MP4 que o proprio Drive converte (funciona com MKV)
+    const id = u.searchParams.get('id') || '';
+    if (!/^[\w-]+$/.test(id)) return send(res, 400, 'id invalido', 'text/plain');
+    https.get('https://drive.google.com/get_video_info?docid=' + id, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (g) => {
+      let data = ''; g.on('data', c => data += c);
+      g.on('end', () => {
+        try {
+          const info = new URLSearchParams(data);
+          const map = info.get('fmt_stream_map') || '';
+          const parts = map.split(',').map(x => { const i = x.indexOf('|'); return { itag: x.slice(0, i), url: x.slice(i + 1) }; });
+          const pick = parts.find(x => x.itag === '22') || parts.find(x => x.itag === '18') || parts[0];
+          if (!pick || !pick.url) return send(res, 404, 'sem stream', 'text/plain');
+          res.writeHead(302, { Location: pick.url, 'Access-Control-Allow-Origin': '*' }); res.end();
+        } catch (e) { send(res, 500, 'erro stream', 'text/plain'); }
+      });
+    }).on('error', () => send(res, 502, 'erro drive', 'text/plain'));
+    return;
+  }
   if (u.pathname === '/' || u.pathname === '/index.html') {
     return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html; charset=utf-8');
   }
