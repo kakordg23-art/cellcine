@@ -26,6 +26,20 @@ function send(res, code, body, type) {
 http.createServer((req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, '');
   const u = new URL(req.url, 'http://x');
+  if (u.pathname === '/proxy') {
+    const id = u.searchParams.get('id') || '';
+    if (!/^[\w-]+$/.test(id)) return send(res, 400, 'id invalido', 'text/plain');
+    const headers = { 'User-Agent': 'Mozilla/5.0' };
+    if (req.headers.range) headers.Range = req.headers.range;
+    https.get('https://drive.usercontent.google.com/download?id=' + id + '&export=download&confirm=t', { headers }, (g) => {
+      const h = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*' };
+      if (g.headers['content-length']) h['Content-Length'] = g.headers['content-length'];
+      if (g.headers['content-range']) h['Content-Range'] = g.headers['content-range'];
+      res.writeHead(g.statusCode === 206 ? 206 : 200, h);
+      g.pipe(res);
+    }).on('error', () => send(res, 502, 'erro drive', 'text/plain'));
+    return;
+  }
   if (u.pathname === '/stream') {
     // Pega a versao MP4 que o proprio Drive converte (funciona com MKV)
     const id = u.searchParams.get('id') || '';
