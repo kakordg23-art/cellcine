@@ -78,7 +78,6 @@
   <div id="status">conectando...</div>
   <input id="link" placeholder="Cole o link do Google Drive, YouTube ou vídeo">
   <div class="controls">
-    <label style="display:block;margin:8px 0"><input type="checkbox" id="mkvChk"> Filme é MKV</label>
   <button id="playBtn">▶ Rodar na TV</button>
   </div>
   <div class="controls">
@@ -89,13 +88,14 @@
   </div>
   <button id="inviteBtn" class="ghost">📩 Convidar outra pessoa</button>
   <button id="voiceBtn">🎙 Ligar voz</button>
+  <h2 style="font-size:20px;margin:14px 0 8px">💬 Conversa com todos da sala</h2>
+  <div id="chat"></div>
+  <div class="sendrow" style="margin-bottom:18px">
+    <input id="msg" placeholder="Escreve tua mensagem aqui">
+    <button id="sendBtn">Enviar</button>
+  </div>
   <div class="controls" id="reactions">
     <button class="ghost">🍿</button><button class="ghost">😂</button><button class="ghost">😱</button><button class="ghost">❤️</button><button class="ghost">👏</button>
-  </div>
-  <div id="chat"></div>
-  <div class="sendrow">
-    <input id="msg" placeholder="Mensagem">
-    <button id="sendBtn">Enviar</button>
   </div>
   <div id="audios"></div>
 </div>
@@ -218,7 +218,7 @@ if (qs.get('tv')) { enter('tv'); }
 
 $('playBtn').onclick = function(){
   var url = $('link').value.trim(); if (!url) return;
-  api('/set', {url: url + ($('mkvChk').checked ? '#mkv' : '')}).then(applyState);
+  api('/set', {url: url}).then(applyState);
 };
 function control(delta, playing){
   if (!lastState) return;
